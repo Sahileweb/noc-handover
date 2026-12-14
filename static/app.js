@@ -53,6 +53,9 @@ function initTabs() {
         drawHourlyChart(STATE.summary.hourly_stats);
         renderHeatmap();
       }
+      if (btn.dataset.tab === "sleeping" && STATE.sleeping) {
+        STATE.sleeping.sleeping_cells.forEach((sc, idx) => drawSleepSparkline(`sleepCanvas-${idx}`, sc));
+      }
     });
   });
 }
@@ -549,7 +552,8 @@ function renderSleepingCells(data) {
         <div><span class="muted">Avg RRC Users (D1 vs D2)</span><strong>${sc.day1_window_avg_rrc} vs ${sc.day2_window_avg_rrc}</strong></div>
         <div><span class="muted">Avg PRB % (D1 vs D2)</span><strong>${sc.day1_window_avg_prb ?? "—"}% vs ${sc.day2_window_avg_prb ?? "—"}%</strong></div>
       </div>
-      <canvas id="${canvasId}" height="90"></canvas>
+      <canvas id="${canvasId}" height="96"></canvas>
+      <div class="muted" style="margin-top:6px;font-size:11px;">Dashed: Day-1 baseline (MB/5m) · Solid: Day-2 silent window (0 MB)</div>
     `;
     card.querySelector("button").addEventListener("click", () => {
       document.querySelector('[data-tab="heatmap"]').click();
@@ -565,11 +569,13 @@ function drawSleepSparkline(canvasId, sc) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
   const dpr = window.devicePixelRatio || 1;
-  const width = canvas.parentElement.clientWidth - 28;
-  const height = 90;
+  const parentW = canvas.parentElement.clientWidth - 28;
+  if (parentW <= 0) return;
+  const width = parentW;
+  const height = 96;
   canvas.width = width * dpr;
   canvas.height = height * dpr;
-  canvas.style.width = `${width}px`;
+  canvas.style.width = "100%";
   canvas.style.height = `${height}px`;
 
   const ctx = canvas.getContext("2d");
@@ -577,7 +583,7 @@ function drawSleepSparkline(canvasId, sc) {
   const d1 = sc.day1_window_series_mb;
   const d2 = sc.day2_window_series_mb;
   const maxVal = Math.max(...d1, 1) * 1.1;
-  const pad = { l: 6, r: 6, t: 8, b: 16 };
+  const pad = { l: 6, r: 6, t: 8, b: 8 };
   const plotW = width - pad.l - pad.r;
   const plotH = height - pad.t - pad.b;
 
@@ -606,10 +612,6 @@ function drawSleepSparkline(canvasId, sc) {
     else ctx.lineTo(x, y);
   });
   ctx.stroke();
-
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "10px sans-serif";
-  ctx.fillText("Dashed: Day-1 baseline (MB/5m) · Solid: Day-2 silent window (0 MB)", pad.l, height - 3);
 }
 
 function populateConfigForm() {
