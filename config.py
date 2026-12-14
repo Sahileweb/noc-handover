@@ -26,6 +26,7 @@ class PipelineConfig:
     queue_maxsize: int = 16
 
     # R1 & R2: Deduplication & event-time watermark
+    duplicate_rule: str = "highest_seq"  # "highest_seq" | "lowest_seq" | "latest_arrival_wins"
     watermark_minutes: int = 120
     drop_beyond_watermark: bool = False
 

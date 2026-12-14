@@ -232,7 +232,12 @@ def _worker_main(
                 slot_map[cid] = (seq, dl, prb_str, rrc, drops, attempts, avail)
             else:
                 dups_dropped += 1
-                if seq > existing[0]:
+                replace = (
+                    (cfg.duplicate_rule == "highest_seq" and seq > existing[0])
+                    or (cfg.duplicate_rule == "lowest_seq" and seq < existing[0])
+                    or (cfg.duplicate_rule == "latest_arrival_wins")
+                )
+                if replace:
                     slot_map[cid] = (seq, dl, prb_str, rrc, drops, attempts, avail)
 
         evict_until = global_max_slot - watermark_slots
