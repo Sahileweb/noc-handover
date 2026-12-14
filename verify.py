@@ -10,7 +10,15 @@ import pandas as pd
 
 def main() -> None:
     data_dir = Path("data")
+    pipe_summary = json.loads(Path("output/summary.json").read_text(encoding="utf-8"))
+    pa = pipe_summary["answers"]
+    late_info = pipe_summary.get("late_merge")
+    min_down = int(pipe_summary.get("config", {}).get("min_down_intervals", 2))
+
     kpi = pd.read_csv(data_dir / "kpi_5min.csv")
+    if late_info and Path(late_info["late_file"]).exists():
+        kpi_late = pd.read_csv(late_info["late_file"])
+        kpi = pd.concat([kpi, kpi_late], ignore_index=True)
     cells = pd.read_csv(data_dir / "cells.csv")
     maint = pd.read_csv(data_dir / "maintenance.csv")
 
@@ -51,7 +59,7 @@ def main() -> None:
         .agg(start_slot=("slot", "min"), end_slot=("slot", "max"), length=("slot", "count"))
         .reset_index()
     )
-    cell_runs = cell_runs[cell_runs["length"] >= 2].sort_values(["site_id", "start_slot", "end_slot"])
+    cell_runs = cell_runs[cell_runs["length"] >= min_down].sort_values(["site_id", "start_slot", "end_slot"])
 
     # Merge overlapping runs per site
     site_incidents = []
@@ -102,10 +110,6 @@ def main() -> None:
     sleeping_cells = sorted(sleep_runs[sleep_runs["length"] >= 12]["cell_id"].unique().tolist())
     a5_sleeping = ",".join(sleeping_cells)
 
-    # Compare against pipeline output/summary.json
-    pipe_summary = json.loads(Path("output/summary.json").read_text(encoding="utf-8"))
-    pa = pipe_summary["answers"]
-
     rows = [
         ("A1 Clean readings", a1_clean, pa["A1_clean_readings"]),
         ("A2 Total traffic (GB)", a2_traffic_gb, pa["A2_total_traffic_gb"]),
@@ -113,6 +117,10 @@ def main() -> None:
         ("A4 Mean PRB (%)", a4_mean_prb, pa["A4_mean_prb_pct"]),
         ("A5 Sleeping cells", a5_sleeping, pa["A5_sleeping_cells"]),
     ]
+    if "A6_total_traffic_gb" in pa:
+        rows.append(("A6 Traffic after CR (GB)", a2_traffic_gb, pa["A6_total_traffic_gb"]))
+    if "A7_unplanned_incidents" in pa:
+        rows.append(("A7 Unplanned after CR", a3_unplanned, pa["A7_unplanned_incidents"]))
 
     print(f"{'Metric':<26} | {'verify.py (pandas)':<60} | {'pipeline.py':<60} | Match")
     print("-" * 160)
