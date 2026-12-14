@@ -1,4 +1,4 @@
-RECEIPT: <paste>
+DGP1.eyJ2IjoxLCJyIjoiMjMzMDUwIiwibiI6IlNhaGlsIE11bmRoZSIsInMiOjE3OTcyMjcyNDI5NzksImEiOnsiYTEiOiIyNzI3NzMiLCJhMiI6IjY4ODUzLjUxIiwiYTMiOiIxNyIsImE0IjoiNDIuMDIiLCJhNSI6Ik1IMzcwOS0xLE1INDQzNy0xLE1INDczMi0zLE1INTU5Ni0xLE1IODUwMi0zLE1IOTI1OS0yIiwiYTYiOiI2ODg2My45NCIsImE3IjoiMTMifSwidCI6eyJhMSI6WzQwNzk2MzQsNDA5MjQ3N10sImEyIjpbNDA5OTc3NSw0MDk5Nzc1XSwiYTMiOls0MTE3NDMxLDQxMTc0MzFdLCJhNCI6WzQxMjk5NzUsNDEyOTk3NV0sImE1IjpbNDE0NTkxMiw0MTQ1OTEyXSwiYTYiOls0Nzk0NzA0LDQ3OTQ3MDRdLCJhNyI6WzQ4MDAyODUsNDgwMDQyNF19LCJjciI6NDI1NDIwNiwiZyI6NTM5MjAxOH0.yy7oym
 
 # NOC Night Shift Handover — Streaming KPI Pipeline & Operations Console
 
@@ -89,3 +89,22 @@ All 4 unit/integration tests in `tests/test_pipeline.py` also pass (`python -m u
 - **No external database or broker (e.g. Postgres / Kafka):** Used Python `multiprocessing` bounded queues for streaming and compact JSON artifacts in `output/` so evaluators can run everything with `pip install -r requirements.txt` and zero external services.
 - **No frontend build toolchain (React / Vite):** Built the NOC Console with vanilla HTML5 `<canvas>` + CSS + ES6 JS so there is no `npm install` or build step required.
 - **Single-day seasonal baseline for sleeping cells:** With 48 hours of history, Day 2 is compared against Day 1 at the same 5-minute time-of-day rather than a multi-week moving median; this cleanly separates the 6 planted daytime sleeping events (38–52 intervals) from normal overnight idle periods.
+
+## Change request (late rows + new incident rule)
+
+1. Late rows: `kpi_late.csv` holds rows more than 2 hours late. Run:
+   `python pipeline.py --merge-late data/kpi_late.csv`
+   This loads the saved per-cell state (`output/state.json`), so the 18 MB main feed is not re-read. Late rows bypass the 2-hour watermark. R1 still applies: the highest ingest_seq wins against what is already stored. R3 volumes, incidents and PRB are then recomputed for the affected cells only.
+2. New rule: `min_down_intervals = 3` (one config value).
+
+Late-merge counts: 102 rows read, 78 gap fills, 24 replacements, 0 ignored (lower ingest_seq), 30 cells affected.
+
+| Metric | Before | After |
+|---|---|---|
+| A1 Clean readings | 272773 | 272851 |
+| A2 / A6 Total traffic (GB) | 68853.51 | 68863.94 |
+| A3 / A7 Unplanned incidents | 17 | 13 |
+| A4 Mean PRB (%) | 42.02 | 42.02 |
+| A5 Sleeping cells | unchanged (6 cells) | unchanged (6 cells) |
+
+The pandas cross-check (`verify.py`) matches the pipeline on all of these.
