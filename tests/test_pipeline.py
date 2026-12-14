@@ -207,6 +207,61 @@ class PipelineRulesTest(unittest.TestCase):
         self.assertEqual(res["stats"]["counter_restarts"], 1)
         self.assertEqual(res["stats"]["late_dropped"], 0)
 
+    def test_incident_merging_and_window_boundaries(self) -> None:
+        """Verify adjacent runs stay separate, edge-touching is planned, and 1-slot overhang flips under fully_inside vs any_overlap."""
+        from datetime import datetime, timedelta, timezone
+
+        b_data = self.root / "b_data"
+        b_out = self.root / "b_out"
+        b_data.mkdir()
+
+        (b_data / "cells.csv").write_text(
+            "cell_id,site_id,cluster,vendor,band_mhz,status,decommissioned_at\n"
+            "B1-1,B1,CL-01,ALPHA,700,active,\n"
+            "B1-2,B1,CL-01,ALPHA,1800,active,\n",
+            encoding="utf-8",
+        )
+        # Window: 2026-12-07 06:00..06:30 IST = 00:30..01:00 UTC (slots 6..11)
+        (b_data / "maintenance.csv").write_text(
+            "ticket,site_id,activity,start_ist,end_ist\n"
+            "CHG-EDGE,B1,Test work,2026-12-07 06:00,2026-12-07 06:30\n",
+            encoding="utf-8",
+        )
+
+        t0 = datetime(2026, 12, 7, 0, 0, tzinfo=timezone.utc)
+        rows = []
+        seq = 1
+        # B1-1 down at slots 6,7 (touches start edge 6) and adjacent non-overlapping B1-2 down at slots 8,9
+        # Plus B1-1 down at slots 10,11,12 (extends 1 slot past end edge 11!)
+        for slot in range(0, 16):
+            ts = (t0 + timedelta(minutes=5 * slot)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            av1 = 0 if slot in (6, 7, 10, 11, 12) else 300
+            av2 = 0 if slot in (8, 9) else 300
+            rows.append(f"{seq},{ts},B1-1,{1000+slot*10},10.0,1,0,2,{av1}")
+            seq += 1
+            rows.append(f"{seq},{ts},B1-2,{1000+slot*10},10.0,1,0,2,{av2}")
+            seq += 1
+
+        (b_data / "kpi_5min.csv").write_text(
+            "ingest_seq,ts,cell_id,dl_bytes_total,prb_util,rrc_conn,drop_calls,call_attempts,avail_sec\n"
+            + "\n".join(rows)
+            + "\n",
+            encoding="utf-8",
+        )
+
+        # Adjacent runs (6..7, 8..9, 10..12) stay 3 separate incidents when site_merge_gap_intervals=0
+        cfg_strict = PipelineConfig(data_dir=str(b_data), output_dir=str(b_out), workers=1, maintenance_match_mode="fully_inside")
+        res_strict = run_pipeline(cfg_strict, save_outputs=False)
+        self.assertEqual(res_strict["stats"]["total_incidents"], 3)
+        self.assertEqual(res_strict["stats"]["planned_incidents"], 2)   # 6..7 and 8..9
+        self.assertEqual(res_strict["answers"]["A3_unplanned_incidents"], 1)  # 10..12 extends 1 slot past 11
+
+        # Under any_overlap, 10..12 also becomes planned
+        cfg_overlap = PipelineConfig(data_dir=str(b_data), output_dir=str(b_out), workers=1, maintenance_match_mode="any_overlap")
+        res_overlap = run_pipeline(cfg_overlap, save_outputs=False)
+        self.assertEqual(res_overlap["stats"]["planned_incidents"], 3)
+        self.assertEqual(res_overlap["answers"]["A3_unplanned_incidents"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
