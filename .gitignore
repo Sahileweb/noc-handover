@@ -2,8 +2,8 @@
 data/
 *.csv
 
-# Generated pipeline cache / outputs
-output/
+# Generated pipeline cache / outputs (commit console snapshot, ignore large state.json)
+output/state.json
 
 # Python artifacts
 __pycache__/

@@ -1,0 +1,411 @@
+{
+  "handover_ref": "NOC-7775",
+  "generated_at_utc": "2026-12-14T07:02:01Z",
+  "answers": {
+    "A1_clean_readings": 272773,
+    "A2_total_traffic_gb": 68853.51,
+    "A3_unplanned_incidents": 17,
+    "A4_mean_prb_pct": 42.02,
+    "A5_sleeping_cells": "MH3709-1,MH4437-1,MH4732-3,MH5596-1,MH8502-3,MH9259-2"
+  },
+  "stats": {
+    "raw_rows_streamed": 278306,
+    "duplicates_dropped": 5533,
+    "late_dropped": 0,
+    "clean_readings": 272773,
+    "total_traffic_bytes": 68853509512386,
+    "total_traffic_gb": 68853.51,
+    "counter_restarts": 88,
+    "mean_prb_pct": 42.02,
+    "prb_samples": 271427,
+    "total_cells": 480,
+    "active_cells": 475,
+    "decommissioned_cells": 5,
+    "total_sites": 160,
+    "total_incidents": 25,
+    "planned_incidents": 8,
+    "unplanned_incidents": 17,
+    "single_down_intervals_ignored": 11,
+    "sleeping_cells_count": 6,
+    "maintenance_windows_total": 11,
+    "maintenance_windows_with_outage": 8
+  },
+  "dictionary_errata": {
+    "column": "kpi_5min.prb_util",
+    "documented": "ALPHA and CHARLIE send a percentage. BRAVO sends a ratio from 0 to 1.",
+    "observed_in_data": "ALPHA (0-99.5) and BRAVO (0-99.5) send a percentage; CHARLIE (0-0.995) sends a ratio from 0 to 1.",
+    "action_taken": "Normalized CHARLIE prb_util by multiplying by 100.0 (configurable via ratio_vendors)."
+  },
+  "performance": {
+    "workers": 4,
+    "elapsed_seconds": 3.0243,
+    "rows_per_second": 92024.7
+  },
+  "hourly_stats": [
+    {
+      "hour_index": 0,
+      "label_utc": "12-07 00:00",
+      "traffic_gb": 421.5,
+      "mean_prb_pct": 15.08,
+      "down_cell_intervals": 2
+    },
+    {
+      "hour_index": 1,
+      "label_utc": "12-07 01:00",
+      "traffic_gb": 862.18,
+      "mean_prb_pct": 26.94,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 2,
+      "label_utc": "12-07 02:00",
+      "traffic_gb": 1324.51,
+      "mean_prb_pct": 38.88,
+      "down_cell_intervals": 10
+    },
+    {
+      "hour_index": 3,
+      "label_utc": "12-07 03:00",
+      "traffic_gb": 1632.86,
+      "mean_prb_pct": 47.25,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 4,
+      "label_utc": "12-07 04:00",
+      "traffic_gb": 1771.91,
+      "mean_prb_pct": 51.21,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 5,
+      "label_utc": "12-07 05:00",
+      "traffic_gb": 1889.69,
+      "mean_prb_pct": 53.66,
+      "down_cell_intervals": 26
+    },
+    {
+      "hour_index": 6,
+      "label_utc": "12-07 06:00",
+      "traffic_gb": 1995.48,
+      "mean_prb_pct": 56.51,
+      "down_cell_intervals": 27
+    },
+    {
+      "hour_index": 7,
+      "label_utc": "12-07 07:00",
+      "traffic_gb": 2033.26,
+      "mean_prb_pct": 57.83,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 8,
+      "label_utc": "12-07 08:00",
+      "traffic_gb": 1952.25,
+      "mean_prb_pct": 55.74,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 9,
+      "label_utc": "12-07 09:00",
+      "traffic_gb": 1860.78,
+      "mean_prb_pct": 53.14,
+      "down_cell_intervals": 36
+    },
+    {
+      "hour_index": 10,
+      "label_utc": "12-07 10:00",
+      "traffic_gb": 1893.33,
+      "mean_prb_pct": 54.23,
+      "down_cell_intervals": 2
+    },
+    {
+      "hour_index": 11,
+      "label_utc": "12-07 11:00",
+      "traffic_gb": 2056.64,
+      "mean_prb_pct": 58.69,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 12,
+      "label_utc": "12-07 12:00",
+      "traffic_gb": 2302.89,
+      "mean_prb_pct": 65.33,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 13,
+      "label_utc": "12-07 13:00",
+      "traffic_gb": 2571.17,
+      "mean_prb_pct": 72.32,
+      "down_cell_intervals": 3
+    },
+    {
+      "hour_index": 14,
+      "label_utc": "12-07 14:00",
+      "traffic_gb": 2728.25,
+      "mean_prb_pct": 76.65,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 15,
+      "label_utc": "12-07 15:00",
+      "traffic_gb": 2653.06,
+      "mean_prb_pct": 74.89,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 16,
+      "label_utc": "12-07 16:00",
+      "traffic_gb": 2095.09,
+      "mean_prb_pct": 60.19,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 17,
+      "label_utc": "12-07 17:00",
+      "traffic_gb": 1223.46,
+      "mean_prb_pct": 36.71,
+      "down_cell_intervals": 1
+    },
+    {
+      "hour_index": 18,
+      "label_utc": "12-07 18:00",
+      "traffic_gb": 525.05,
+      "mean_prb_pct": 17.37,
+      "down_cell_intervals": 1
+    },
+    {
+      "hour_index": 19,
+      "label_utc": "12-07 19:00",
+      "traffic_gb": 233.2,
+      "mean_prb_pct": 8.8,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 20,
+      "label_utc": "12-07 20:00",
+      "traffic_gb": 164.14,
+      "mean_prb_pct": 6.98,
+      "down_cell_intervals": 41
+    },
+    {
+      "hour_index": 21,
+      "label_utc": "12-07 21:00",
+      "traffic_gb": 136.47,
+      "mean_prb_pct": 6.33,
+      "down_cell_intervals": 24
+    },
+    {
+      "hour_index": 22,
+      "label_utc": "12-07 22:00",
+      "traffic_gb": 148.96,
+      "mean_prb_pct": 6.68,
+      "down_cell_intervals": 42
+    },
+    {
+      "hour_index": 23,
+      "label_utc": "12-07 23:00",
+      "traffic_gb": 218.99,
+      "mean_prb_pct": 8.43,
+      "down_cell_intervals": 6
+    },
+    {
+      "hour_index": 24,
+      "label_utc": "12-08 00:00",
+      "traffic_gb": 440.24,
+      "mean_prb_pct": 15.08,
+      "down_cell_intervals": 2
+    },
+    {
+      "hour_index": 25,
+      "label_utc": "12-08 01:00",
+      "traffic_gb": 851.02,
+      "mean_prb_pct": 26.8,
+      "down_cell_intervals": 24
+    },
+    {
+      "hour_index": 26,
+      "label_utc": "12-08 02:00",
+      "traffic_gb": 1313.6,
+      "mean_prb_pct": 39.02,
+      "down_cell_intervals": 15
+    },
+    {
+      "hour_index": 27,
+      "label_utc": "12-08 03:00",
+      "traffic_gb": 1608.26,
+      "mean_prb_pct": 47.15,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 28,
+      "label_utc": "12-08 04:00",
+      "traffic_gb": 1738.54,
+      "mean_prb_pct": 51.03,
+      "down_cell_intervals": 4
+    },
+    {
+      "hour_index": 29,
+      "label_utc": "12-08 05:00",
+      "traffic_gb": 1815.95,
+      "mean_prb_pct": 53.45,
+      "down_cell_intervals": 23
+    },
+    {
+      "hour_index": 30,
+      "label_utc": "12-08 06:00",
+      "traffic_gb": 1927.62,
+      "mean_prb_pct": 56.63,
+      "down_cell_intervals": 2
+    },
+    {
+      "hour_index": 31,
+      "label_utc": "12-08 07:00",
+      "traffic_gb": 1979.76,
+      "mean_prb_pct": 57.21,
+      "down_cell_intervals": 19
+    },
+    {
+      "hour_index": 32,
+      "label_utc": "12-08 08:00",
+      "traffic_gb": 1896.73,
+      "mean_prb_pct": 55.02,
+      "down_cell_intervals": 29
+    },
+    {
+      "hour_index": 33,
+      "label_utc": "12-08 09:00",
+      "traffic_gb": 1811.54,
+      "mean_prb_pct": 52.82,
+      "down_cell_intervals": 14
+    },
+    {
+      "hour_index": 34,
+      "label_utc": "12-08 10:00",
+      "traffic_gb": 1843.96,
+      "mean_prb_pct": 53.74,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 35,
+      "label_utc": "12-08 11:00",
+      "traffic_gb": 2042.22,
+      "mean_prb_pct": 58.55,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 36,
+      "label_utc": "12-08 12:00",
+      "traffic_gb": 2275.56,
+      "mean_prb_pct": 65.35,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 37,
+      "label_utc": "12-08 13:00",
+      "traffic_gb": 2548.33,
+      "mean_prb_pct": 72.49,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 38,
+      "label_utc": "12-08 14:00",
+      "traffic_gb": 2708.14,
+      "mean_prb_pct": 76.57,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 39,
+      "label_utc": "12-08 15:00",
+      "traffic_gb": 2637.39,
+      "mean_prb_pct": 74.81,
+      "down_cell_intervals": 1
+    },
+    {
+      "hour_index": 40,
+      "label_utc": "12-08 16:00",
+      "traffic_gb": 2085.58,
+      "mean_prb_pct": 60.2,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 41,
+      "label_utc": "12-08 17:00",
+      "traffic_gb": 1214.63,
+      "mean_prb_pct": 36.65,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 42,
+      "label_utc": "12-08 18:00",
+      "traffic_gb": 522.76,
+      "mean_prb_pct": 17.23,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 43,
+      "label_utc": "12-08 19:00",
+      "traffic_gb": 231.46,
+      "mean_prb_pct": 8.78,
+      "down_cell_intervals": 0
+    },
+    {
+      "hour_index": 44,
+      "label_utc": "12-08 20:00",
+      "traffic_gb": 163.92,
+      "mean_prb_pct": 7.05,
+      "down_cell_intervals": 25
+    },
+    {
+      "hour_index": 45,
+      "label_utc": "12-08 21:00",
+      "traffic_gb": 134.82,
+      "mean_prb_pct": 6.29,
+      "down_cell_intervals": 100
+    },
+    {
+      "hour_index": 46,
+      "label_utc": "12-08 22:00",
+      "traffic_gb": 149.9,
+      "mean_prb_pct": 6.69,
+      "down_cell_intervals": 15
+    },
+    {
+      "hour_index": 47,
+      "label_utc": "12-08 23:00",
+      "traffic_gb": 216.49,
+      "mean_prb_pct": 8.41,
+      "down_cell_intervals": 0
+    }
+  ],
+  "config": {
+    "data_dir": "data",
+    "kpi_file": null,
+    "output_dir": "output",
+    "workers": 4,
+    "batch_size": 1000,
+    "queue_maxsize": 16,
+    "duplicate_rule": "highest_seq",
+    "watermark_minutes": 120,
+    "drop_beyond_watermark": false,
+    "gb_divisor": 1000000000.0,
+    "first_reading_zero": true,
+    "restart_mode": "use_reading",
+    "exclude_decommissioned": false,
+    "down_avail_operator": "<=",
+    "down_avail_threshold": 0,
+    "min_down_intervals": 2,
+    "merge_site_incidents": true,
+    "site_merge_gap_intervals": 0,
+    "maintenance_match_mode": "fully_inside",
+    "ratio_vendors": [
+      "CHARLIE"
+    ],
+    "sleep_min_run_intervals": 12,
+    "sleep_min_day1_vol_bytes": 1,
+    "sleep_min_day1_rrc": 1,
+    "sleep_max_vol_bytes": 0,
+    "sleep_min_avail_sec": 1
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "handover_ref": "NOC-7775",
+  "rows_streamed": 278306,
+  "workers_1": {
+    "workers": 1,
+    "elapsed_seconds": 3.7618,
+    "rows_per_second": 73981.6
+  },
+  "workers_4": {
+    "workers": 4,
+    "elapsed_seconds": 2.5938,
+    "rows_per_second": 107298.3
+  },
+  "speedup": 1.45,
+  "answers_identical": true
+}
