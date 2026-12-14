@@ -175,7 +175,7 @@ def _worker_main(
                 cell_prb_cnt[cid] += 1
 
             # R4 & R5: Consecutive down runs
-            is_down = avail <= cfg.down_avail_threshold
+            is_down = (avail < cfg.down_avail_threshold) if cfg.down_avail_operator == "<" else (avail <= cfg.down_avail_threshold)
             ds = cur_down_start[cid]
             de = cur_down_end[cid]
             if is_down:
@@ -240,7 +240,7 @@ def _worker_main(
                 if replace:
                     slot_map[cid] = (seq, dl, prb_str, rrc, drops, attempts, avail)
 
-        evict_until = global_max_slot - watermark_slots
+        evict_until = global_max_slot - (watermark_slots + 1)
         if evict_until > finalized_up_to:
             ready = sorted(s for s in pending_slots.keys() if s <= evict_until)
             for s in ready:
@@ -531,7 +531,7 @@ def run_pipeline(config: PipelineConfig, save_outputs: bool = True) -> dict:
     out_queue: mp.Queue = mp.Queue()
     config_dict = config.to_dict()
 
-    kpi_path = data_dir / "kpi_5min.csv"
+    kpi_path = Path(config.kpi_file) if config.kpi_file else (data_dir / "kpi_5min.csv")
     ts_slot_cache: Dict[str, int] = {}
     cell_worker_cache = {cid: site_to_worker[cmeta["site_id"]] for cid, cmeta in cells.items()}
     buffers: List[List[str]] = [[] for _ in range(num_workers)]
@@ -790,6 +790,7 @@ def run_benchmark(config: PipelineConfig) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description="NOC Night Shift Handover streaming pipeline")
     parser.add_argument("--data-dir", default="data", help="Directory containing kpi_5min.csv, cells.csv, maintenance.csv")
+    parser.add_argument("--input", default=None, help="Optional path to replacement kpi_5min.csv file")
     parser.add_argument("--output-dir", default="output", help="Directory to write processed JSON artifacts")
     parser.add_argument("--config", default=None, help="Optional path to JSON config override")
     parser.add_argument("--workers", type=int, default=4, help="Number of worker processes")
@@ -798,6 +799,7 @@ def main() -> None:
 
     cfg = PipelineConfig.load(args.config) if args.config else PipelineConfig()
     cfg.data_dir = args.data_dir
+    cfg.kpi_file = args.input
     cfg.output_dir = args.output_dir
     cfg.workers = args.workers
 

@@ -262,6 +262,58 @@ class PipelineRulesTest(unittest.TestCase):
         self.assertEqual(res_overlap["stats"]["planned_incidents"], 3)
         self.assertEqual(res_overlap["answers"]["A3_unplanned_incidents"], 0)
 
+    def test_exact_24_slot_late_boundary_and_down_operator(self) -> None:
+        """Verify exact 24-slot-late row in a later batch is accepted (watermark_slots + 1) and down_avail_operator works."""
+        from datetime import datetime, timedelta, timezone
+
+        w_data = self.root / "w_data"
+        w_out = self.root / "w_out"
+        w_data.mkdir()
+
+        (w_data / "cells.csv").write_text(
+            "cell_id,site_id,cluster,vendor,band_mhz,status,decommissioned_at\n"
+            "W1-1,W1,CL-01,ALPHA,700,active,\n",
+            encoding="utf-8",
+        )
+        (w_data / "maintenance.csv").write_text(
+            "ticket,site_id,activity,start_ist,end_ist\n",
+            encoding="utf-8",
+        )
+
+        t0 = datetime(2026, 12, 7, 0, 0, tzinfo=timezone.utc)
+
+        def mk(seq: int, slot: int, dl: int, avail: int = 300) -> str:
+            ts = (t0 + timedelta(minutes=5 * slot)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            return f"{seq},{ts},W1-1,{dl},10.0,1,0,2,{avail}"
+
+        # Batch 1 (batch_size=2): slot 0 and slot 26 -> global_max_slot=26
+        # Batch 2: slot 2 (exactly 24 slots behind 26!) and slot 3 with avail=1
+        lines = [
+            mk(1, 0, 1000, 300),
+            mk(2, 26, 5000, 300),
+            mk(3, 2, 1500, 0),    # exactly 24 slots late!
+            mk(4, 3, 2000, 0),    # down
+        ]
+        (w_data / "kpi_5min.csv").write_text(
+            "ingest_seq,ts,cell_id,dl_bytes_total,prb_util,rrc_conn,drop_calls,call_attempts,avail_sec\n"
+            + "\n".join(lines)
+            + "\n",
+            encoding="utf-8",
+        )
+
+        cfg = PipelineConfig(
+            data_dir=str(w_data),
+            output_dir=str(w_out),
+            workers=1,
+            batch_size=2,
+            down_avail_operator="<",
+            down_avail_threshold=1,
+        )
+        res = run_pipeline(cfg, save_outputs=False)
+        self.assertEqual(res["stats"]["late_dropped"], 0)
+        self.assertEqual(res["answers"]["A1_clean_readings"], 4)
+        self.assertEqual(res["answers"]["A3_unplanned_incidents"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -20,6 +20,7 @@ class PipelineConfig:
     """All rule parameters externalized so Change Requests do not require rewrites."""
 
     data_dir: str = "data"
+    kpi_file: str | None = None
     output_dir: str = "output"
     workers: int = 4
     batch_size: int = 1000
@@ -37,6 +38,7 @@ class PipelineConfig:
     exclude_decommissioned: bool = False
 
     # R4, R5, R6: Availability, incidents, maintenance windows
+    down_avail_operator: str = "<="  # "<=" | "<"
     down_avail_threshold: int = 0
     min_down_intervals: int = 2
     merge_site_incidents: bool = True
