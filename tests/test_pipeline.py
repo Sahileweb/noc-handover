@@ -314,6 +314,64 @@ class PipelineRulesTest(unittest.TestCase):
         self.assertEqual(res["answers"]["A1_clean_readings"], 4)
         self.assertEqual(res["answers"]["A3_unplanned_incidents"], 1)
 
+    def test_merge_late_and_min_down_3(self) -> None:
+        """Verify --merge-late: gap fill, higher-seq replace, lower-seq ignore, and 2-slot down ignored under min_down=3."""
+        from datetime import datetime, timedelta, timezone
+        from pipeline import merge_late_file
+
+        m_data = self.root / "m_data"
+        m_out = self.root / "m_out"
+        m_data.mkdir()
+
+        (m_data / "cells.csv").write_text(
+            "cell_id,site_id,cluster,vendor,band_mhz,status,decommissioned_at\n"
+            "M1-1,M1,CL-01,ALPHA,700,active,\n",
+            encoding="utf-8",
+        )
+        (m_data / "maintenance.csv").write_text(
+            "ticket,site_id,activity,start_ist,end_ist\n",
+            encoding="utf-8",
+        )
+
+        t0 = datetime(2026, 12, 7, 0, 0, tzinfo=timezone.utc)
+
+        def mk(seq: int, slot: int, dl: int, avail: int = 300) -> str:
+            ts = (t0 + timedelta(minutes=5 * slot)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            return f"{seq},{ts},M1-1,{dl},10.0,1,0,2,{avail}"
+
+        # Initial feed: slot 0 (dl=1000), slot 2 (dl=2000, gap at slot 1), slot 3 (dl=2500, avail=0), slot 4 (dl=2500, avail=0)
+        (m_data / "kpi_5min.csv").write_text(
+            "ingest_seq,ts,cell_id,dl_bytes_total,prb_util,rrc_conn,drop_calls,call_attempts,avail_sec\n"
+            + "\n".join([mk(10, 0, 1000), mk(11, 2, 2000), mk(12, 3, 2500, 0), mk(13, 4, 2500, 0)])
+            + "\n",
+            encoding="utf-8",
+        )
+        cfg = PipelineConfig(data_dir=str(m_data), output_dir=str(m_out), workers=1)
+        base = run_pipeline(cfg, save_outputs=True)
+        self.assertEqual(base["answers"]["A3_unplanned_incidents"], 1)  # 2 down slots (3,4) is an incident under min_down=2
+
+        # Late file:
+        # - slot 1 (seq=99, dl=1600): fills gap -> slot 1 vol=600, slot 2 vol=400 (changed from 1000!)
+        # - slot 2 (seq=100, dl=2200): replaces seq=11 -> slot 2 vol=600, slot 3 vol=300
+        # - slot 0 (seq=5, dl=9999): lower ingest_seq -> ignored!
+        late_csv = m_data / "kpi_late.csv"
+        late_csv.write_text(
+            "ingest_seq,ts,cell_id,dl_bytes_total,prb_util,rrc_conn,drop_calls,call_attempts,avail_sec\n"
+            + "\n".join([mk(99, 1, 1600), mk(100, 2, 2200), mk(5, 0, 9999)])
+            + "\n",
+            encoding="utf-8",
+        )
+
+        cfg_cr = PipelineConfig(data_dir=str(m_data), output_dir=str(m_out), workers=1, min_down_intervals=3)
+        res = merge_late_file(late_csv, cfg_cr)
+        self.assertEqual(res["late_merge"]["late_rows_read"], 3)
+        self.assertEqual(res["late_merge"]["filled_gaps"], 1)
+        self.assertEqual(res["late_merge"]["replaced_existing"], 1)
+        self.assertEqual(res["late_merge"]["ignored_lower_seq"], 1)
+        self.assertEqual(res["answers"]["A1_clean_readings"], 5)
+        self.assertEqual(res["stats"]["total_traffic_bytes"], 1500)  # 0 + 600 + 600 + 300 + 0
+        self.assertEqual(res["answers"]["A7_unplanned_incidents"], 0)  # 2-slot down run (3,4) ignored under min_down=3
+
 
 if __name__ == "__main__":
     unittest.main()
