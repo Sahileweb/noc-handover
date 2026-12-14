@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: noc-night-shift-handover
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    envVars:
+      - key: PIPELINE_WORKERS
+        value: "4"

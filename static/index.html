@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOC Night Shift Handover Console · NOC-7775</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>NOC Night Shift Handover</h1>
+        <p class="subtitle">
+          48h Feed: <code>2026-12-07 00:00Z → 2026-12-09 00:00Z</code> ·
+          <span id="handoverRefBadge" class="badge badge-ref">handover_ref: NOC-7775</span>
+        </p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnBenchmark" class="btn btn-secondary">Benchmark 1w vs 4w</button>
+      <button id="btnConfig" class="btn btn-secondary">Change Request / Rules</button>
+      <button id="btnUploadModal" class="btn btn-primary">Load CSVs</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Missing data banner for fresh cloud deployment -->
+    <section id="emptyBanner" class="banner banner-warn hidden">
+      <div>
+        <strong>No dataset loaded yet.</strong> Place <code>kpi_5min.csv</code>, <code>cells.csv</code>, and <code>maintenance.csv</code> in <code>data/</code> or upload them using <strong>Load CSVs</strong>.
+      </div>
+      <button id="btnBannerUpload" class="btn btn-primary">Upload CSVs</button>
+    </section>
+
+    <!-- Dictionary Errata Banner -->
+    <section id="errataBanner" class="banner banner-info hidden">
+      <div>
+        <strong>Data Dictionary Errata Detected:</strong>
+        <span id="errataText"></span>
+      </div>
+      <span id="perfPill" class="pill"></span>
+    </section>
+
+    <!-- KPI / Answers Strip -->
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <div class="kpi-label">A1 · Clean Readings</div>
+        <div class="kpi-value" id="kpiClean">—</div>
+        <div class="kpi-sub" id="kpiCleanSub">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">A2 · Total Traffic (GB)</div>
+        <div class="kpi-value" id="kpiTraffic">—</div>
+        <div class="kpi-sub" id="kpiTrafficSub">—</div>
+      </div>
+      <div class="kpi-card kpi-alert">
+        <div class="kpi-label">A3 · Unplanned Incidents</div>
+        <div class="kpi-value" id="kpiUnplanned">—</div>
+        <div class="kpi-sub" id="kpiUnplannedSub">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">A4 · Mean PRB (%)</div>
+        <div class="kpi-value" id="kpiPrb">—</div>
+        <div class="kpi-sub" id="kpiPrbSub">—</div>
+      </div>
+      <div class="kpi-card kpi-cyan">
+        <div class="kpi-label">A5 · Sleeping Cells</div>
+        <div class="kpi-value" id="kpiSleeping">—</div>
+        <div class="kpi-sub" id="kpiSleepingList">—</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="heatmap">Cell Map &amp; Network Trend</button>
+      <button class="tab" data-tab="incidents">Incidents &amp; Maintenance (<span id="tabIncCount">0</span>)</button>
+      <button class="tab" data-tab="sleeping">Sleeping Cells &amp; Evidence (<span id="tabSleepCount">0</span>)</button>
+    </nav>
+
+    <!-- Tab 1: Cell Map + Hourly Chart -->
+    <section id="tab-heatmap" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>48-Hour Network Traffic &amp; Mean PRB</h2>
+            <p class="muted">Hourly aggregate across 480 cells. Dashed divider marks Day 2 start (interval 288 / 2026-12-08 00:00 UTC).</p>
+          </div>
+          <div class="legend-inline">
+            <span class="leg"><i class="sw sw-blue"></i>Traffic (GB/hr)</span>
+            <span class="leg"><i class="sw sw-amber"></i>Mean PRB (%)</span>
+          </div>
+        </div>
+        <canvas id="hourlyChart" height="150"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-header wrap">
+          <div>
+            <h2>All Cells Over Time (480 × 576 Intervals)</h2>
+            <p class="muted">Each row is one cell; each column is a 5-minute interval (left = Day 1, right = Day 2). Hover for details, click a cell to inspect Day 1 vs Day 2 telemetry.</p>
+          </div>
+          <div class="legend-inline">
+            <span class="leg"><i class="sw sw-green"></i>Healthy</span>
+            <span class="leg"><i class="sw sw-red"></i>Unplanned Down</span>
+            <span class="leg"><i class="sw sw-amber"></i>Planned Maint.</span>
+            <span class="leg"><i class="sw sw-cyan"></i>Sleeping</span>
+            <span class="leg"><i class="sw sw-grey"></i>Missing / Decomm.</span>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input type="text" id="hmSearch" placeholder="Search cell_id or site_id (e.g. MH8502)" />
+          <select id="hmCluster"><option value="">All Clusters</option></select>
+          <select id="hmVendor">
+            <option value="">All Vendors</option>
+            <option value="ALPHA">ALPHA</option>
+            <option value="BRAVO">BRAVO</option>
+            <option value="CHARLIE">CHARLIE</option>
+          </select>
+          <select id="hmBand">
+            <option value="">All Bands</option>
+            <option value="700">700 MHz</option>
+            <option value="1800">1800 MHz</option>
+            <option value="2300">2300 MHz</option>
+          </select>
+          <select id="hmFilter">
+            <option value="all">All Cells</option>
+            <option value="incidents">Cells with Outages</option>
+            <option value="sleeping">Sleeping Suspects</option>
+            <option value="decommissioned">Decommissioned</option>
+          </select>
+          <span class="muted" id="hmCountLabel">480 cells shown</span>
+        </div>
+
+        <div class="heatmap-wrap">
+          <div class="heatmap-axis-top">
+            <span>2026-12-07 00:00 UTC (Day 1)</span>
+            <span>Day 2 (idx 288 · 12-08 00:00Z)</span>
+            <span>2026-12-09 00:00 UTC</span>
+          </div>
+          <div class="heatmap-scroll">
+            <canvas id="heatmapCanvas"></canvas>
+          </div>
+          <div id="hmTooltip" class="tooltip hidden"></div>
+        </div>
+      </div>
+
+      <!-- Cell Inspector -->
+      <div id="cellInspector" class="card hidden">
+        <div class="card-header">
+          <div>
+            <h2 id="ciTitle">Cell Inspector</h2>
+            <p class="muted" id="ciMeta">—</p>
+          </div>
+          <button id="ciClose" class="btn btn-secondary">Close</button>
+        </div>
+        <div class="legend-inline" style="margin-bottom: 8px;">
+          <span class="leg"><i class="sw sw-blue"></i>Day 1 Traffic (MB/5m)</span>
+          <span class="leg"><i class="sw sw-cyan"></i>Day 2 Traffic (MB/5m)</span>
+          <span class="leg"><i class="sw sw-amber"></i>Day 2 PRB (%)</span>
+        </div>
+        <canvas id="cellChart" height="170"></canvas>
+      </div>
+    </section>
+
+    <!-- Tab 2: Incidents & Maintenance -->
+    <section id="tab-incidents" class="tab-panel">
+      <div class="card">
+        <div class="card-header wrap">
+          <div>
+            <h2>Site Incidents (R4 · R5 · R6)</h2>
+            <p class="muted">Consecutive down intervals (&ge;2 slots) merged per site when overlapping in time. Planned if fully inside an approved maintenance window.</p>
+          </div>
+          <div class="toolbar">
+            <select id="incTypeFilter">
+              <option value="all">All (Planned + Unplanned)</option>
+              <option value="unplanned">Unplanned Only</option>
+              <option value="planned">Planned Only</option>
+            </select>
+            <select id="incClusterFilter"><option value="">All Clusters</option></select>
+            <input type="text" id="incSearch" placeholder="Filter site, cell, ticket..." />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Type</th>
+                <th>Site</th>
+                <th>Cluster / Vendor</th>
+                <th>Affected Cells</th>
+                <th>Start (UTC / IST)</th>
+                <th>End (UTC / IST)</th>
+                <th>Duration</th>
+                <th>Ticket / Activity</th>
+                <th>Map</th>
+              </tr>
+            </thead>
+            <tbody id="incidentsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Approved Maintenance Windows (IST &rarr; UTC)</h2>
+            <p class="muted">11 approved windows from <code>maintenance.csv</code>. Approved does not guarantee work occurred.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ticket</th>
+                <th>Site</th>
+                <th>Activity</th>
+                <th>Window (IST)</th>
+                <th>Window (UTC)</th>
+                <th>Outage Observed</th>
+              </tr>
+            </thead>
+            <tbody id="maintBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Sleeping Cells -->
+    <section id="tab-sleeping" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Sleeping Cell Suspects &amp; Evidence</h2>
+            <p class="muted" id="sleepMethodDesc">—</p>
+          </div>
+        </div>
+        <div id="sleepingGrid" class="sleeping-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Change Request / Config Modal -->
+  <div id="configModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Pipeline Rules &amp; Change Request Recompute</h2>
+        <button class="btn btn-secondary modal-close" data-close="configModal">Close</button>
+      </div>
+      <p class="muted" style="margin-bottom: 12px;">
+        Modify any rule threshold and re-run the streaming pipeline without restarting or rewriting code.
+      </p>
+      <form id="configForm" class="form-grid">
+        <label>Workers <input type="number" name="workers" min="1" max="16" /></label>
+        <label>Watermark (min) <input type="number" name="watermark_minutes" min="0" max="1440" /></label>
+        <label>Drop Beyond Watermark
+          <select name="drop_beyond_watermark">
+            <option value="false">false</option>
+            <option value="true">true</option>
+          </select>
+        </label>
+        <label>GB Divisor <input type="number" name="gb_divisor" step="1" /></label>
+        <label>Restart Mode
+          <select name="restart_mode">
+            <option value="use_reading">use_reading (R3)</option>
+            <option value="zero">zero</option>
+          </select>
+        </label>
+        <label>Exclude Decommissioned
+          <select name="exclude_decommissioned">
+            <option value="false">false</option>
+            <option value="true">true</option>
+          </select>
+        </label>
+        <label>Down avail_sec &le; <input type="number" name="down_avail_threshold" min="0" max="300" /></label>
+        <label>Min Down Intervals <input type="number" name="min_down_intervals" min="1" max="50" /></label>
+        <label>Site Merge Gap (slots) <input type="number" name="site_merge_gap_intervals" min="0" max="10" /></label>
+        <label>Maint. Match Mode
+          <select name="maintenance_match_mode">
+            <option value="fully_inside">fully_inside (R6)</option>
+            <option value="any_overlap">any_overlap</option>
+          </select>
+        </label>
+        <label>Ratio Vendors (comma-sep) <input type="text" name="ratio_vendors" /></label>
+        <label>Sleep Min Run (slots) <input type="number" name="sleep_min_run_intervals" min="2" max="100" /></label>
+      </form>
+      <div class="modal-footer">
+        <span id="recomputeStatus" class="muted"></span>
+        <button id="btnResetConfig" type="button" class="btn btn-secondary">Reset Defaults</button>
+        <button id="btnRunRecompute" type="button" class="btn btn-primary">Re-run Pipeline</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Modal -->
+  <div id="uploadModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Load Dataset CSVs</h2>
+        <button class="btn btn-secondary modal-close" data-close="uploadModal">Close</button>
+      </div>
+      <form id="uploadForm" class="form-stack">
+        <label>kpi_5min.csv <input type="file" name="kpi_5min" accept=".csv" required /></label>
+        <label>cells.csv <input type="file" name="cells" accept=".csv" required /></label>
+        <label>maintenance.csv <input type="file" name="maintenance" accept=".csv" required /></label>
+        <div class="modal-footer">
+          <span id="uploadStatus" class="muted"></span>
+          <button type="submit" class="btn btn-primary">Upload &amp; Process</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Benchmark Modal -->
+  <div id="benchModal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Streaming Benchmark: 1 Worker vs 4 Workers</h2>
+        <button class="btn btn-secondary modal-close" data-close="benchModal">Close</button>
+      </div>
+      <div id="benchResult" class="bench-box">Click Run Benchmark to measure live throughput.</div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
