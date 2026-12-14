@@ -145,6 +145,68 @@ class PipelineRulesTest(unittest.TestCase):
             app_mod.OUTPUT_DIR = orig_out
             app_mod._clear_cache()
 
+    def test_r3_and_watermark_properties(self) -> None:
+        """Verify R3 (a-f) explicitly: ts-order diff, missing gap diff, first=0, restart=reading, dup replace, 2h watermark."""
+        from datetime import datetime, timedelta, timezone
+
+        r3_data = self.root / "r3_data"
+        r3_out = self.root / "r3_out"
+        r3_data.mkdir()
+
+        (r3_data / "cells.csv").write_text(
+            "cell_id,site_id,cluster,vendor,band_mhz,status,decommissioned_at\n"
+            "C1-1,C1,CL-01,ALPHA,700,active,\n",
+            encoding="utf-8",
+        )
+        (r3_data / "maintenance.csv").write_text(
+            "ticket,site_id,activity,start_ist,end_ist\n",
+            encoding="utf-8",
+        )
+
+        t0 = datetime(2026, 12, 7, 0, 0, tzinfo=timezone.utc)
+
+        def row(seq: int, slot: int, dl: int) -> str:
+            ts = (t0 + timedelta(minutes=5 * slot)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            return f"{seq},{ts},C1-1,{dl},10.0,1,0,2,300"
+
+        # (c) First reading slot 0: dl=1000 -> vol=0
+        # (b) Slot 1 is MISSING!
+        # (a) Slot 2 arrives AFTER slot 3 (out-of-order): slot 2 dl=1600 -> diff to slot 0 = 600
+        # (e) Duplicate at slot 2 with higher ingest_seq=999 arriving later: dl=1800 -> replaces 1600, so slot 2 vol=800
+        #     Slot 3: dl=2500 -> diff to slot 2 (1800) = 700
+        # (d) Slot 4 restart: dl=300 (< 2500) -> vol=300
+        # (f) Slot 26 arrives (max_slot=26 -> watermark=2, so slot 2 is STILL inside [2..26] window when slot 25 arrives,
+        #     and a 23-slot-late duplicate at slot 3 arriving when max_slot=26 is STILL accepted!)
+        lines = [
+            row(1, 0, 1000),
+            row(2, 3, 2500),
+            row(3, 2, 1600),       # out-of-order (ts < slot 3)
+            row(4, 4, 300),        # restart
+            row(5, 26, 5000),      # advances global_max_slot to 26 (watermark = 26 - 24 = 2)
+            row(999, 2, 1800),     # duplicate at slot 2 (== watermark) with higher seq -> must still replace!
+            row(1000, 3, 2600),    # 23-slot late duplicate at slot 3 -> must still replace!
+        ]
+        # Total expected volume:
+        # slot 0: 0
+        # slot 2: 1800 - 1000 = 800
+        # slot 3: 2600 - 1800 = 800
+        # slot 4: 300 (restart)
+        # slot 26: 5000 - 300 = 4700
+        # Total = 6600 bytes
+        (r3_data / "kpi_5min.csv").write_text(
+            "ingest_seq,ts,cell_id,dl_bytes_total,prb_util,rrc_conn,drop_calls,call_attempts,avail_sec\n"
+            + "\n".join(lines)
+            + "\n",
+            encoding="utf-8",
+        )
+
+        cfg = PipelineConfig(data_dir=str(r3_data), output_dir=str(r3_out), workers=1, batch_size=2)
+        res = run_pipeline(cfg, save_outputs=False)
+        self.assertEqual(res["answers"]["A1_clean_readings"], 5)
+        self.assertEqual(res["stats"]["total_traffic_bytes"], 6600)
+        self.assertEqual(res["stats"]["counter_restarts"], 1)
+        self.assertEqual(res["stats"]["late_dropped"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()
